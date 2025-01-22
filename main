@@ -1,0 +1,32 @@
+import asyncio, config
+from config import Config, load_config
+from telethon import TelegramClient, events, functions, types
+
+from random import randint
+
+work = [True]
+global history
+history = {}
+
+config: Config = load_config()
+api_id = config.tg_bot.api_id
+api_hash = config.tg_bot.api_hash
+your_id = config.tg_bot.admin_ids
+
+client = TelegramClient('session_name', api_id, api_hash, system_version="4.16.30-vxCUSTOM")
+
+
+@client.on(events.NewMessage())
+async def com(event):
+    messages = await client.get_messages(event.chat_id)
+    user_input = messages[0].text
+    print("Waiting ...")
+    await event.reply('hi!')
+
+
+async def main():
+    await client.start()
+    print("Waiting for a message...")
+    await client.run_until_disconnected()
+
+client.loop.run_until_complete(main())
