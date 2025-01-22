@@ -1,0 +1,39 @@
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="sk-aitunnel-5wtUFM6tHbDbFW58zjepJUYa8dXVcOiI",  # Ключ из нашего сервиса
+    base_url="https://api.aitunnel.ru/v1/",
+)
+
+def word_after(word):
+    word2=f"Что означает {word} в бухгалтерии"
+    completion = client.chat.completions.create(
+        messages=[{"role": "user", "content": word2}],
+        max_tokens=500, # Старайтесь указывать для более точного расчёта цены
+        model="gpt-4o-mini"
+    )
+    word= completion.choices[0].message.content
+    print(word)
+    #return word
+
+def word_after1(word1):
+    word1=f"Что означает {word1} в бухгалтерии"
+    completion = client.chat.completions.create(
+        messages=[{"role": "user", "content": word1}],
+        max_tokens=500, # Старайтесь указывать для более точного расчёта цены
+        model="gpt-4o-mini"
+    )
+    word1= completion.choices[0].message.content
+    print(word1)
+    #return word
+
+def word_after2(word2):
+    word2=f"Что означает {word2} в бухгалтерии"
+    completion = client.chat.completions.create(
+        messages=[{"role": "user", "content": word2}],
+        max_tokens=500, # Старайтесь указывать для более точного расчёта цены
+        model="gpt-4o-mini"
+    )
+    word2= completion.choices[0].message.content
+    print(word2)
+    #return word
