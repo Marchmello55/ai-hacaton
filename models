@@ -13,21 +13,28 @@ class Base(AsyncAttrs, DeclarativeBase):
     pass
 
 
-class CHATS(Base):
-    __tablename__ = "users"
+class User(Base):
+    __tablename__ =  "users"
 
-    REQUESTS: Mapped[str] = mapped_column(primary_key=True)
-    URL: Mapped[str] = mapped_column(String())
-    ID: Mapped[int] = mapped_column(Integer(), default=0)
+    user_id: Mapped[int] = mapped_column(primary_key=True)#заказчики
+    REQUESTS: Mapped[str] = mapped_column(String(), default='')
+
+
+class CHATS(Base):
+    __tablename__ = "requests"
+
+    REQUEST: Mapped[str] = mapped_column(primary_key=True) #для записи типовых запросов интересов
+    URL: Mapped[str] = mapped_column(String(), default='') # результаты обработки запросов(ссылки на тг канал и т п)
+    ID: Mapped[int] = mapped_column(Integer(), default=0) # люди с такими интересами ???
 
 
 class MESSAGE(Base):
     __tablename__ = "message"
 
     URL: Mapped[str] = mapped_column(primary_key=True)
-    message_id: Mapped[int] = mapped_column(Integer(), default=0)
-    message_text: Mapped[str] = mapped_column(String(), default='')
-    media_path: Mapped[str] = mapped_column(String(), default='')
+    message_id: Mapped[int] = mapped_column(Integer(), default=0)#id поста
+    message_text: Mapped[str] = mapped_column(String(), default='')#текст поста
+    media_path: Mapped[str] = mapped_column(String(), default='')# путь к медиафайлам
 
 #добавить новую колонку в которую вводится данные об сообщении
 
