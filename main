@@ -13,6 +13,21 @@ api_hash = config.tg_bot.api_hash
 # Создаем клиент
 client = TelegramClient('session_name', api_id, api_hash, system_version="4.16.30-vxCUSTOM")
 
+async def forward_message(from_chat: str, to_chat: str, message_id: int):
+    """
+    Пересылает сообщение из одного чата/канала в другой.
+
+    :param from_chat: Username или ID исходного чата/канала (например, '@source_channel').
+    :param to_chat: Username или ID целевого чата/канала (например, '@target_channel').
+    :param message_id: ID сообщения для пересылки.
+    """
+    try:
+        # Пересылка сообщения
+        await client.forward_messages(to_chat, message_id, from_chat)
+        print(f"Сообщение {message_id} успешно переслано из {from_chat} в {to_chat}.")
+    except Exception as e:
+        print(f"Ошибка при пересылке сообщения: {e}")
+
 async def comment_on_post(channel_username: str, post_id: int, comment_text: str):
     """
     Добавляет комментарий к посту в канале.
