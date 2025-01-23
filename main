@@ -1,32 +1,98 @@
-import asyncio, config
+import os
+import re
+from telethon import TelegramClient, events
 from config import Config, load_config
-from telethon import TelegramClient, events, functions, types
+from telethon.errors import PeerFloodError
+from telethon.tl.functions.messages import SendMessageRequest
 
-from random import randint
-
-work = [True]
-global history
-history = {}
-
+# Загружаем конфигурацию
 config: Config = load_config()
 api_id = config.tg_bot.api_id
 api_hash = config.tg_bot.api_hash
-your_id = config.tg_bot.admin_ids
 
+# Создаем клиент
 client = TelegramClient('session_name', api_id, api_hash, system_version="4.16.30-vxCUSTOM")
+
+async def comment_on_post(channel_username: str, post_id: int, comment_text: str):
+    """
+    Добавляет комментарий к посту в канале.
+
+    :param channel_username: Username или ID канала (например, '@channel_name').
+    :param post_id: ID сообщения, к которому добавляется комментарий.
+    :param comment_text: Текст комментария.
+    """
+    try:
+        # Получаем сообщение для обсуждения
+        discussion = await client.get_messages(channel_username, ids=post_id)
+
+        if discussion.replies and discussion.replies.replies:
+            # Добавляем комментарий
+            await client.send_message(entity=channel_username,
+                                      message=comment_text,
+                                      comment_to=post_id,
+                                      parse_mode='markdown')
+
+            print(f"Комментарий добавлен к посту {post_id} в канале {channel_username}.")
+        else:
+            print(f"Невозможно добавить комментарий к посту {post_id} в канале {channel_username}.")
+    except Exception as e:
+        print(f"Ошибка при добавлении комментария: {e}")
+
+async def download_media_from_post(chat: str, message_id: int, download_path: str = './downloads'):
+    try:
+        os.makedirs(download_path, exist_ok=True)
+        message = await client.get_messages(chat, ids=message_id)
+
+        if message.media:
+            file_path = await client.download_media(message, file=download_path)
+            print(f"Медиафайл скачан: {file_path}")
+        else:
+            print("Сообщение не содержит медиафайлов.")
+    except Exception as e:
+        print(f"Ошибка при скачивании медиа: {e}")
+
+
+async def kanal(URL):
+    i = 0
+    async for message in client.iter_messages(URL):
+        print(message.id, message.text)
+        if message.media:
+            await download_media_from_post(chat=URL, message_id=message.id, download_path='./downloads')
+        await comment_on_post(channel_username = URL, post_id = message.id, comment_text = "збс пост")
+        i += 1
+        if i >= 5:
+            break
+
+
+async def extract_telegram_links(text):
+    pattern = r'(https?://t\.me/\w+|@[\w\d_]+)'
+    matches = re.findall(pattern, text)
+    return matches
 
 
 @client.on(events.NewMessage())
 async def com(event):
-    messages = await client.get_messages(event.chat_id)
-    user_input = messages[0].text
-    print("Waiting ...")
-    await event.reply('hi!')
+    messages = await client.get_messages(event.chat_id, limit=1)
+    message_text = messages[0].text
+    if event.is_reply:
+        original_message = await event.get_reply_message()
+        print("На ваше сообщение ответили!")
+        print("Текст оригинального сообщения:", original_message.text)
+        print("Ответ:", event.message.text)
+
+    try:
+        links = await extract_telegram_links(message_text)
+        for link in links:
+            await kanal(URL=link)
+    except Exception as e:
+        print(f"Ошибка: {e}")
 
 
 async def main():
     await client.start()
-    print("Waiting for a message...")
+    print("Клиент запущен")
     await client.run_until_disconnected()
 
-client.loop.run_until_complete(main())
+
+if __name__ == "__main__":
+    client.loop.run_until_complete(main())
