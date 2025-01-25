@@ -1,9 +1,12 @@
 import os
 import re
+import logging
+
 from telethon import TelegramClient, events
 from config import Config, load_config
+from database import requests as rq
+from database import models
 from telethon.errors import PeerFloodError
-from telethon.tl.functions.messages import SendMessageRequest
 
 # Загружаем конфигурацию
 config: Config = load_config()
@@ -13,45 +16,32 @@ api_hash = config.tg_bot.api_hash
 # Создаем клиент
 client = TelegramClient('session_name', api_id, api_hash, system_version="4.16.30-vxCUSTOM")
 
-async def forward_message(from_chat: str, to_chat: str, message_id: int):
-    """
-    Пересылает сообщение из одного чата/канала в другой.
 
-    :param from_chat: Username или ID исходного чата/канала (например, '@source_channel').
-    :param to_chat: Username или ID целевого чата/канала (например, '@target_channel').
-    :param message_id: ID сообщения для пересылки.
-    """
+async def forward_message(from_chat: str, to_chat: str, message_id: int):
     try:
-        # Пересылка сообщения
         await client.forward_messages(to_chat, message_id, from_chat)
         print(f"Сообщение {message_id} успешно переслано из {from_chat} в {to_chat}.")
     except Exception as e:
         print(f"Ошибка при пересылке сообщения: {e}")
 
-async def comment_on_post(channel_username: str, post_id: int, comment_text: str):
-    """
-    Добавляет комментарий к посту в канале.
 
-    :param channel_username: Username или ID канала (например, '@channel_name').
-    :param post_id: ID сообщения, к которому добавляется комментарий.
-    :param comment_text: Текст комментария.
-    """
+async def comment_on_post(channel_username: str, post_id: int, comment_text: str):
     try:
-        # Получаем сообщение для обсуждения
         discussion = await client.get_messages(channel_username, ids=post_id)
 
         if discussion.replies and discussion.replies.replies:
-            # Добавляем комментарий
-            await client.send_message(entity=channel_username,
-                                      message=comment_text,
-                                      comment_to=post_id,
-                                      parse_mode='markdown')
-
+            await client.send_message(
+                entity=channel_username,
+                message=comment_text,
+                comment_to=post_id,
+                parse_mode='markdown'
+            )
             print(f"Комментарий добавлен к посту {post_id} в канале {channel_username}.")
         else:
             print(f"Невозможно добавить комментарий к посту {post_id} в канале {channel_username}.")
     except Exception as e:
         print(f"Ошибка при добавлении комментария: {e}")
+
 
 async def download_media_from_post(chat: str, message_id: int, download_path: str = './downloads'):
     try:
@@ -73,7 +63,7 @@ async def kanal(URL):
         print(message.id, message.text)
         if message.media:
             await download_media_from_post(chat=URL, message_id=message.id, download_path='./downloads')
-        await comment_on_post(channel_username = URL, post_id = message.id, comment_text = "збс пост")
+        await comment_on_post(channel_username=URL, post_id=message.id, comment_text="збс пост")
         i += 1
         if i >= 5:
             break
@@ -84,26 +74,116 @@ async def extract_telegram_links(text):
     matches = re.findall(pattern, text)
     return matches
 
+@client.on(events.NewMessage(pattern=r'/start'))
+async def start_command(event):
+    await event.reply("Бот активен! Для вывода списка возможностей напишите /help.")
+    await event.reply("")
+
+@client.on(events.NewMessage(pattern=r'/help'))
+async def help_command(event):
+    await event.reply("Я могу:\n"
+                "/start - проверка работы бота.\nПример использования команды: '/start'.\n"
+                "/search - Найти людей по интересам.\nПример использования команды '/search футбол программирование'\n"
+                "/url - каналы в которых проводился поиск\n Пример использования'\n"
+                "/take_url - режим для указания ссылок для поиска\n"
+                "/include_url - добавление ссылок по интересу\n"
+                "/stop - выход из любого режима в основной\n"
+                "/help - доступные команды\n"
+                "/balance - " 
+                "- Просто пообщаться! 😊")
+
+@client.on(events.NewMessage(pattern=r'/search'))
+async def search_command(event):
+    await event.reply("Начало поиска.") #Правильный запрос
+    await event.reply("В команде /search ошибка ввода!\nПример ввода команды: '/search программирование', '/search футбол'.") #Ошибка при вводе запроса
+
+@client.on(events.NewMessage(pattern=r'/url'))
+async def url_command(event):
+    await event.reply("Вот список каналов по вашему запросу:") #Правильный запрос
+    await event.reply("В команде /url ошибка ввода!\nПример ввода команды: '/url'.") #Ошибка при вводе запроса
+
+@client.on(events.NewMessage(pattern=r'/take_url'))
+async def take_url_command(event):
+    await event.reply("Список каналов учтён.") #Правильный запрос
+    await event.reply("В команде /take_url ошибка ввода!\nПример ввода команды: '/take_url https://t.me/Tdsfkjjhv @dghusghi'.") #Ошибка при вводе запроса
+
+@client.on(events.NewMessage(pattern=r'/include_url'))
+async def include_url_command(event):
+    await event.reply("Канал добавлен.") #Правильный запрос
+    await event.reply("В команде /include_url ошибка ввода!\nПример ввода команды: '/include_url https://t.me/Tdsfkjjhv' или '/include_url @dghusghi'.") #Ошибка при вводе запроса
+    await event.reply("Количество каналов превышает указанное количество.\nДля добавления сразу нескольких каналов, используйте команду '/take_url'.") #Больше одной ссылки
+
+@client.on(events.NewMessage(pattern=r'/stop'))
+async def stop_command(event):
+    await event.reply("Бот приостановлен.") #Правильный запрос
+    await event.reply("В команде /stop ошибка ввода!\nПример ввода команды: '/stop'.") #Ошибка при вводе запроса
+
+@client.on(events.NewMessage(pattern=r'/users'))
+async def stop_command(event):
+    await event.reply("Список пользователей бота: .") #Правильный запрос
+
+@client.on(events.NewMessage(pattern=r'/balance'))
+async def stop_command(event):
+    await event.reply("Баланс пользователя на счету.")  # Правильный запрос
 
 @client.on(events.NewMessage())
-async def com(event):
-    messages = await client.get_messages(event.chat_id, limit=1)
-    message_text = messages[0].text
+async def handle_messages(event):
+    sender = await event.get_sender()
+    sender_name = sender.first_name if sender.first_name else "Неизвестный пользователь"
+    message_text = event.message.text.strip().lower()
+
+    if event.is_private:
+        print(f"Получено личное сообщение от {sender_name} (ID: {sender.id}): {message_text}")
+
+        if "привет" in message_text:
+            await event.reply(f"Привет, {sender_name}! Чем могу помочь?")
+        elif "помощь" in message_text:
+            await event.reply(
+                "Я могу:\n"
+                "- Найти людей по интересам: напиши 'найди людей по интересам: спорт, музыка'\n"
+                "- Ответить на вопросы\n"
+                "- Просто пообщаться! 😊"
+            )
+        elif "найди людей по интересам:" in message_text:
+            await process_interests(event, sender_name)
+        #else:
+            #await event.reply(f"Я не понял, {sender_name}. Попробуй написать 'помощь', чтобы узнать мои возможности.")
+    else:
+        await handle_group_or_channel(event)
+
+
+async def process_interests(event, sender_name):
+    message_text = event.message.text.lower()
+    interests_text = message_text.split("найди людей по интересам:", 1)[1].strip()
+    user_id = event.sender_id
+
+    await rq.add_new_user(user_id=user_id)
+
+    interests_list = [interest.strip() for interest in interests_text.split(",") if interest.strip()]
+    for REQUEST in set(interests_list):
+        await rq.add_new_request(REQUEST=REQUEST)
+        await rq.include_user_request(user_id=user_id, REQUEST=REQUEST)
+
+    print(f"{sender_name} указал интересы: {interests_list}")
+    await event.reply(f"Спасибо, {sender_name}! Я записал твои интересы: {', '.join(interests_list)}")
+
+
+async def handle_group_or_channel(event):
+    message_text = event.message.text.strip().lower()
     if event.is_reply:
         original_message = await event.get_reply_message()
-        print("На ваше сообщение ответили!")
-        print("Текст оригинального сообщения:", original_message.text)
-        print("Ответ:", event.message.text)
-
-    try:
+        if original_message.sender_id == (await client.get_me()).id:
+            print("Ответ на ваш комментарий:", event.message.text)
+        else:
+            print("Ответ не на ваш комментарий. Пропускаем...")
+    elif "ссылка" in message_text:
         links = await extract_telegram_links(message_text)
         for link in links:
             await kanal(URL=link)
-    except Exception as e:
-        print(f"Ошибка: {e}")
 
 
 async def main():
+    await models.async_main()
     await client.start()
     print("Клиент запущен")
     await client.run_until_disconnected()
