@@ -1,9 +1,6 @@
 import logging
 
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql.functions import current_time
-
 from database.models import async_session
 from database.models import User, CHATS, MESSAGE,Chat_reaction
 from sqlalchemy import select
@@ -13,11 +10,15 @@ from datetime import  datetime, timedelta
 """USER"""
 
 
+
 async def add_new_user(user_id: int) -> None:
     logging.info(f'add_new_user')
     async with async_session() as session:
         user = await session.scalar(select(User).where(User.user_id == user_id))
         if not user:
+            print(1)
+            user = User(user_id=user_id)
+            session.add(user)
             await session.commit()
 
 async def get_user_tg_id(user_id: int) -> User:
@@ -54,6 +55,20 @@ async def include_user_id(user_id: int, ID: str) -> None:
         user.ID += f"{ID}\n"
         await session.commit()
 
+async def update_url_user_id(user_id: int, URL: str) -> None:
+    logging.info('update_honor')
+    async with async_session() as session:
+        user = await session.scalar(select(User).where(User.user_id == user_id))
+        user.URL = URL
+        await session.commit()
+
+async def include_url_user_id(user_id: int, URL: str) -> None:
+    logging.info('update_honor')
+    async with async_session() as session:
+        user = await session.scalar(select(User).where(User.user_id == user_id))
+        user.URL += f"{URL}\n"
+        await session.commit()
+
 """CHATS"""
 
 async def add_new_request(REQUEST: str) -> None:
@@ -61,6 +76,8 @@ async def add_new_request(REQUEST: str) -> None:
     async with async_session() as session:
         user = await session.scalar(select(CHATS).where(CHATS.REQUEST == REQUEST))
         if not user:
+            user = CHATS(REQUEST=REQUEST)
+            session.add(user)
             await session.commit()
 
 async def update_url_chats(REQUEST: str, URL: str) -> None:
@@ -83,6 +100,8 @@ async def add_new_url(URL: str) -> None:
     async with async_session() as session:
         user = await session.scalar(select(MESSAGE).where(MESSAGE.URL == URL))
         if not user:
+            user = MESSAGE(URl=URL)
+            session.add(user)
             await session.commit()
 
 
@@ -122,6 +141,8 @@ async def add_chat_reaction_tg_id(tg_id: int) -> None:
     async with async_session() as session:
         user = await session.scalar(select(Chat_reaction).where(Chat_reaction.tg_id == tg_id))
         if not user:
+            user = Chat_reaction(tg_id=tg_id)
+            session.add(user)
             await session.commit()
 
 
