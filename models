@@ -18,14 +18,14 @@ class User(Base):
 
     user_id: Mapped[int] = mapped_column(primary_key=True)#заказчики
     REQUESTS: Mapped[str] = mapped_column(String(), default='')
-
+    ID: Mapped[str] = mapped_column(String(), default='') # люди с такими интересами ???
+    URL: Mapped[str] = mapped_column(String(), default='')
 
 class CHATS(Base):
     __tablename__ = "requests"
 
     REQUEST: Mapped[str] = mapped_column(primary_key=True) #для записи типовых запросов интересов
     URL: Mapped[str] = mapped_column(String(), default='') # результаты обработки запросов(ссылки на тг канал и т п)
-    ID: Mapped[int] = mapped_column(Integer(), default=0) # люди с такими интересами ???
 
 
 class MESSAGE(Base):
