@@ -1,0 +1,11 @@
+{
+  "bg_type": "lines",
+  "bg_element_count": 100,
+  "bg_color1": "#2c3e50",
+  "bg_color2": "#3498db",
+  "bg_element_color": "#e74c3c",
+  "window_color": "#ecf0f1",
+  "window_opacity": 0.8,
+  "logo_url": "https://example.com/test.png",
+  "logo_size": 150
+}

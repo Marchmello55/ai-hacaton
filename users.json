@@ -1,0 +1,11 @@
+[
+  {
+    "id": "db9bff07-9848-4e6f-9aa2-8e3edd6e0d87",
+    "username": "admin",
+    "hashed_password": "$2b$12$QCmNNQhuw2Q8y3nyrVJgP.3pqSVElPMRJkMCw2OHMhd8MDoJqYeiu",
+    "role": "admin",
+    "avatar_url": "",
+    "description": "Администратор сайта",
+    "created_at": "2026-04-25T22:10:10.196517"
+  }
+]
