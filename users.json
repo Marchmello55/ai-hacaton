@@ -1,11 +1,11 @@
 [
   {
-    "id": "db9bff07-9848-4e6f-9aa2-8e3edd6e0d87",
+    "id": "b263d171-3867-4240-8046-8d8bef1c63f0",
     "username": "admin",
-    "hashed_password": "$2b$12$QCmNNQhuw2Q8y3nyrVJgP.3pqSVElPMRJkMCw2OHMhd8MDoJqYeiu",
+    "hashed_password": "$2b$12$sQX4p8JL3n2TXsWayFJhZ.gYIZKMEvF9J4GHPGL854Dwyah2iwngW",
     "role": "admin",
     "avatar_url": "",
     "description": "Администратор сайта",
-    "created_at": "2026-04-25T22:10:10.196517"
+    "created_at": "2026-04-26T12:24:17.727785"
   }
 ]
