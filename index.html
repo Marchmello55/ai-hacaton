@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный сайт</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        #bg-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-size: cover;
+            background-position: center;
+            display: none;
+        }
+
+        #main-container {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: calc(120px + 20px);
+            padding-bottom: 100px;
+        }
+
+        #center-window {
+            width: 74vw;
+            min-height: 60vh;
+            padding: 40px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        #logo-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+
+        #logo {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        #auth-buttons {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+        }
+
+        .auth-btn {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .auth-btn:hover {
+            background: #1a4a7a;
+        }
+
+        #user-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        #user-name {
+            color: inherit;
+            font-weight: 500;
+        }
+
+        #logout-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #admin-panel-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 200;
+            display: none;
+        }
+
+        #admin-panel {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 200;
+            max-height: 80vh;
+            overflow-y: auto;
+            min-width: 350px;
+            display: none;
+        }
+
+        #admin-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #9b59b6;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .control-group input[type="color"] {
+            width: 100%;
+            height: 35px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .control-group input[type="text"],
+        .control-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .value-display {
+            text-align: right;
+            font-size: 11px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        button {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+            margin: 5px 0;
+        }
+
+        button:hover {
+            background: #1a4a7a;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #0f3460;
+            margin: 15px 0 10px 0;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            min-width: 400px;
+            max-width: 90%;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .close-modal {
+            float: right;
+            cursor: pointer;
+            font-size: 24px;
+            color: #aaa;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        /* Контент пользователя */
+        #user-content {
+            display: none;
+        }
+
+        #user-content img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        #user-content p {
+            line-height: 1.6;
+            color: inherit;
+            margin-bottom: 20px;
+        }
+
+        .user-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .user-actions button {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* Список пользователей для админа */
+        #users-list {
+            display: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .user-item {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-item:hover {
+            background: #f5f5f5;
+        }
+
+        .user-item img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        /* Профиль пользователя */
+        #user-profile {
+            display: none;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        #user-profile-header {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        #profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        #profile-info h3 {
+            margin-bottom: 10px;
+        }
+
+        #profile-description {
+            color: #666;
+            line-height: 1.5;
+        }
+
+        /* Запросы */
+        #requests-list {
+            margin-top: 20px;
+        }
+
+        .request-item {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: #fff;
+        }
+
+        .request-item .status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .status-pending { background: #f39c12; color: white; }
+        .status-approved { background: #27ae60; color: white; }
+        .status-rejected { background: #e74c3c; color: white; }
+
+        .request-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .request-actions button {
+            padding: 5px 15px;
+            font-size: 12px;
+        }
+
+        .btn-approve { background: #27ae60; }
+        .btn-reject { background: #e74c3c; }
+
+        /* Контент главной страницы */
+        #main-content {
+            width: 74vw;
+            margin-top: 30px;
+        }
+
+        .content-item {
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .content-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .content-item p {
+            padding: 15px;
+            color: #333;
+        }
+
+        .content-delete-btn {
+            background: #e74c3c;
+            padding: 5px 10px;
+            font-size: 12px;
+            margin: 10px 15px;
+        }
+
+        /* Форма добавления контента */
+        #add-content-form {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <div id="bg-image"></div>
+
+    <div id="main-container">
+        <!-- Окно с контентом -->
+        <div id="center-window">
+            <!-- Логотип в левом верхнем углу окна -->
+            <div id="logo-container">
+                <img id="logo" src="" alt="Logo">
+            </div>
+
+            <!-- Кнопки входа/регистрации -->
+            <div id="auth-buttons">
+                <button class="auth-btn" onclick="openModal('login-modal')">Войти</button>
+                <button class="auth-btn" onclick="openModal('register-modal')">Зарегистрироваться</button>
+            </div>
+
+            <!-- Информация о пользователе -->
+            <div id="user-info">
+                <img id="user-avatar" src="" alt="Avatar">
+                <span id="user-name"></span>
+                <button id="logout-btn" onclick="logout()">Выйти</button>
+            </div>
+
+            <!-- Контент по умолчанию -->
+            <div id="default-content">
+                <h1 style="margin-top: 60px; margin-bottom: 20px;">Добро пожаловать</h1>
+                <p>Это интерактивный сайт с настраиваемым фоном. Войдите или зарегистрируйтесь для доступа к функциям.</p>
+            </div>
+
+            <!-- Контент пользователя -->
+            <div id="user-content">
+                <img id="user-photo" src="" alt="User Photo">
+                <p id="user-text"></p>
+                <div class="user-actions">
+                    <button onclick="createRequest('строивка')">Заполнить строевку</button>
+                    <button onclick="createRequest('услуга')">Запрос услуги</button>
+                    <button onclick="createRequest('мониторинг')">Мониторинг</button>
+                </div>
+            </div>
+
+            <!-- Список пользователей (для админа) -->
+            <div id="users-list"></div>
+
+            <!-- Профиль пользователя -->
+            <div id="user-profile">
+                <div id="user-profile-header">
+                    <img id="profile-avatar" src="" alt="Profile">
+                    <div id="profile-info">
+                        <h3 id="profile-username"></h3>
+                        <p id="profile-description"></p>
+                    </div>
+                </div>
+                <div id="requests-list"></div>
+            </div>
+        </div>
+
+        <!-- Контент главной страницы -->
+        <div id="main-content"></div>
+    </div>
+
+    <!-- Кнопка админ панели -->
+    <button id="admin-panel-toggle" onclick="toggleAdminPanel()">🛠️ Настройки интерфейса</button>
+
+    <!-- Админ панель -->
+    <div id="admin-panel">
+        <h3>🎨 Настройки интерфейса</h3>
+        
+        <div class="section-title">Фон</div>
+        
+        <div class="control-group">
+            <label>Тип фона:</label>
+            <select id="bg-mode" onchange="changeBgMode()">
+                <option value="infographic">Инфографика</option>
+                <option value="image">Фото/GIF</option>
+            </select>
+        </div>
+
+        <div class="control-group" id="bg-image-control" style="display:none;">
+            <label>Выбрать фото/gif:</label>
+            <input type="file" id="bg-image-upload" accept="image/*,.gif" onchange="uploadBgImage()">
+        </div>
+
+        <div id="infographic-controls">
+            <div class="control-group">
+                <label for="bg-type">Тип элементов:</label>
+                <select id="bg-type">
+                    <option value="circles">Круги</option>
+                    <option value="lines">Линии</option>
+                    <option value="bars">Полосы</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="bg-element-count">Количество элементов:</label>
+                <input type="range" id="bg-element-count" min="10" max="200" value="50">
+                <div class="value-display" id="bg-element-count-value">50</div>
+            </div>
+
+            <div class="control-group">
+                <label for="bg-color1">Цвет градиента 1:</label>
+                <input type="color" id="bg-color1" value="#1a1a2e">
+            </div>
+
+            <div class="control-group">
+                <label for="bg-color2">Цвет градиента 2:</label>
+                <input type="color" id="bg-color2" value="#16213e">
+            </div>
+
+            <div class="control-group">
+                <label for="bg-element-color">Цвет элементов:</label>
+                <input type="color" id="bg-element-color" value="#0f3460">
+            </div>
+        </div>
+
+        <div class="section-title">Центральное окно</div>
+
+        <div class="control-group">
+            <label for="window-color">Цвет окна:</label>
+            <input type="color" id="window-color" value="#ffffff">
+        </div>
+
+        <div class="control-group">
+            <label for="window-opacity">Прозрачность окна:</label>
+            <input type="range" id="window-opacity" min="0" max="100" value="70">
+            <div class="value-display" id="window-opacity-value">0.70</div>
+        </div>
+
+        <div class="section-title">Логотип</div>
+
+        <div class="control-group">
+            <label>Загрузить логотип:</label>
+            <input type="file" id="logo-upload" accept="image/*" onchange="uploadLogo()">
+        </div>
+
+        <div class="control-group">
+            <label for="logo-size">Размер логотипа (px):</label>
+            <input type="range" id="logo-size" min="50" max="300" value="100">
+            <div class="value-display" id="logo-size-value">100</div>
+        </div>
+
+        <div class="section-title">Управление</div>
+
+        <button onclick="showUsersList()">👥 Пользователи</button>
+        <button onclick="showContentManager()">📄 Управление контентом</button>
+        <button onclick="saveConfig()">💾 Сохранить настройки</button>
+    </div>
+
+    <!-- Модальное окно входа -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('login-modal')">&times;</span>
+            <h2>Вход</h2>
+            <div class="form-group">
+                <label>Имя пользователя:</label>
+                <input type="text" id="login-username">
+            </div>
+            <div class="form-group">
+                <label>Пароль:</label>
+                <input type="password" id="login-password">
+            </div>
+            <button onclick="login()" style="width:100%">Войти</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно регистрации -->
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('register-modal')">&times;</span>
+            <h2>Регистрация</h2>
+            <div class="form-group">
+                <label>Имя пользователя:</label>
+                <input type="text" id="register-username">
+            </div>
+            <div class="form-group">
+                <label>Пароль:</label>
+                <input type="password" id="register-password">
+            </div>
+            <div class="form-group">
+                <label>Повторите пароль:</label>
+                <input type="password" id="register-password-confirm">
+            </div>
+            <div class="form-group">
+                <label>Курс:</label>
+                <input type="text" id="register-course">
+            </div>
+            <button onclick="register()" style="width:100%">Зарегистрироваться</button>
+        </div>
+    </div>
+
+    <!-- Форма добавления контента -->
+    <div id="add-content-form">
+        <h3>Добавить контент</h3>
+        <div class="form-group">
+            <label>URL изображения:</label>
+            <input type="text" id="content-image-url">
+        </div>
+        <div class="form-group">
+            <label>Описание:</label>
+            <textarea id="content-description" rows="3"></textarea>
+        </div>
+        <button onclick="addContent()">Добавить</button>
+        <button onclick="document.getElementById('add-content-form').style.display='none'" style="background:#999">Отмена</button>
+    </div>
+
+    <script>
+        // Глобальное состояние
+        let config = {
+            bg_type: 'circles',
+            bg_element_count: 50,
+            bg_color1: '#1a1a2e',
+            bg_color2: '#16213e',
+            bg_element_color: '#0f3460',
+            bg_image_url: '',
+            window_color: '#ffffff',
+            window_opacity: 0.7,
+            window_width: 74.0,
+            logo_url: '',
+            logo_size: 100,
+            admin_mode: false
+        };
+
+        let currentUser = null;
+        let elements = [];
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Установка размеров canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Класс элемента фона
+        class Element {
+            constructor(type) {
+                this.type = type;
+                this.reset();
+            }
+
+            reset() {
+                if (config.bg_type === 'circles') {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 50 + 10;
+                    this.speedX = (Math.random() - 0.5) * 2;
+                    this.speedY = (Math.random() - 0.5) * 2;
+                } else if (config.bg_type === 'lines') {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.length = Math.random() * 100 + 50;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.speed = (Math.random() - 0.5) * 2;
+                } else if (config.bg_type === 'bars') {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.width = Math.random() * 30 + 10;
+                    this.height = Math.random() * 100 + 50;
+                    this.speedY = (Math.random() - 0.5) * 3;
+                }
+            }
+
+            update() {
+                if (config.bg_type === 'circles') {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+
+                    if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                    if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                } else if (config.bg_type === 'lines') {
+                    this.x += Math.cos(this.angle) * this.speed;
+                    this.y += Math.sin(this.angle) * this.speed;
+
+                    if (this.x < -100 || this.x > canvas.width + 100 || 
+                        this.y < -100 || this.y > canvas.height + 100) {
+                        this.reset();
+                    }
+                } else if (config.bg_type === 'bars') {
+                    this.y += this.speedY;
+
+                    if (this.y < -150 || this.y > canvas.height + 50) {
+                        this.reset();
+                    }
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = config.bg_element_color;
+                ctx.globalAlpha = 0.5;
+
+                if (config.bg_type === 'circles') {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (config.bg_type === 'lines') {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+                    ctx.fillRect(-this.length / 2, -2, this.length, 4);
+                    ctx.restore();
+                } else if (config.bg_type === 'bars') {
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                }
+
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Инициализация элементов
+        function initElements() {
+            elements = [];
+            for (let i = 0; i < config.bg_element_count; i++) {
+                elements.push(new Element(config.bg_type));
+            }
+        }
+
+        // Анимационный цикл
+        function animate() {
+            // Если установлен фон изображением, не рисуем инфографику
+            if (config.bg_image_url) {
+                requestAnimationFrame(animate);
+                return;
+            }
+
+            // Градиентный фон
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, config.bg_color1);
+            gradient.addColorStop(1, config.bg_color2);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Обновление и отрисовка элементов
+            elements.forEach(el => {
+                el.update();
+                el.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Применение настроек к UI
+        function applyConfigToUI() {
+            document.getElementById('bg-type').value = config.bg_type;
+            document.getElementById('bg-element-count').value = config.bg_element_count;
+            document.getElementById('bg-element-count-value').textContent = config.bg_element_count;
+            document.getElementById('bg-color1').value = config.bg_color1;
+            document.getElementById('bg-color2').value = config.bg_color2;
+            document.getElementById('bg-element-color').value = config.bg_element_color;
+            document.getElementById('window-color').value = config.window_color;
+            document.getElementById('window-opacity').value = Math.round(config.window_opacity * 100);
+            document.getElementById('window-opacity-value').textContent = config.window_opacity.toFixed(2);
+            document.getElementById('logo-size').value = config.logo_size;
+            document.getElementById('logo-size-value').textContent = config.logo_size;
+            
+            // Фон изображение
+            if (config.bg_image_url) {
+                document.getElementById('bg-mode').value = 'image';
+                document.getElementById('bg-image').style.backgroundImage = `url(${config.bg_image_url})`;
+                document.getElementById('bg-image').style.display = 'block';
+                document.getElementById('infographic-controls').style.display = 'none';
+                document.getElementById('bg-image-control').style.display = 'block';
+            } else {
+                document.getElementById('bg-mode').value = 'infographic';
+                document.getElementById('bg-image').style.display = 'none';
+                document.getElementById('infographic-controls').style.display = 'block';
+                document.getElementById('bg-image-control').style.display = 'none';
+            }
+        }
+
+        // Применение настроек к визуальному представлению
+        function applyVisualChanges() {
+            // Обновление центрального окна
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.backgroundColor = config.window_color;
+            centerWindow.style.opacity = config.window_opacity;
+            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+            centerWindow.style.width = `${config.window_width}vw`;
+
+            // Обновление логотипа
+            const logo = document.getElementById('logo');
+            if (config.logo_url) {
+                logo.src = config.logo_url;
+                logo.style.width = config.logo_size + 'px';
+                logo.style.display = 'block';
+            } else {
+                logo.style.display = 'none';
+            }
+
+            // Обновление фона
+            if (config.bg_image_url) {
+                document.getElementById('bg-image').style.backgroundImage = `url(${config.bg_image_url})`;
+                document.getElementById('bg-image').style.display = 'block';
+            } else {
+                document.getElementById('bg-image').style.display = 'none';
+                initElements();
+            }
+        }
+
+        // Загрузка конфигурации с бэкенда
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                if (response.ok) {
+                    config = await response.json();
+                    applyConfigToUI();
+                    applyVisualChanges();
+                }
+            } catch (error) {
+                console.error('Error loading config:', error);
+            }
+        }
+
+        // Сохранение конфигурации на бэкенд
+        async function saveConfig() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('Только администратор может сохранять настройки');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    alert('Настройки успешно сохранены!');
+                } else {
+                    alert('Ошибка сохранения настроек');
+                }
+            } catch (error) {
+                console.error('Error saving config:', error);
+                alert('Ошибка соединения с сервером');
+            }
+        }
+
+        // Загрузка файла
+        async function uploadFile(file, endpoint) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    return data.url;
+                } else {
+                    alert('Ошибка загрузки файла');
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error uploading file:', error);
+                return null;
+            }
+        }
+
+        // Загрузка логотипа
+        async function uploadLogo() {
+            const fileInput = document.getElementById('logo-upload');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const url = await uploadFile(file, '/api/upload');
+            if (url) {
+                config.logo_url = url;
+                applyVisualChanges();
+            }
+        }
+
+        // Загрузка фонового изображения
+        async function uploadBgImage() {
+            const fileInput = document.getElementById('bg-image-upload');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const url = await uploadFile(file, '/api/upload');
+            if (url) {
+                config.bg_image_url = url;
+                config.bg_type = 'infographic'; // Сброс типа фона
+                applyVisualChanges();
+                applyConfigToUI();
+            }
+        }
+
+        // Изменение режима фона
+        function changeBgMode() {
+            const mode = document.getElementById('bg-mode').value;
+            if (mode === 'image') {
+                document.getElementById('infographic-controls').style.display = 'none';
+                document.getElementById('bg-image-control').style.display = 'block';
+            } else {
+                document.getElementById('infographic-controls').style.display = 'block';
+                document.getElementById('bg-image-control').style.display = 'none';
+                config.bg_image_url = '';
+                applyVisualChanges();
+            }
+        }
+
+        // Переключение админ панели
+        function toggleAdminPanel() {
+            const panel = document.getElementById('admin-panel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // Модальные окна
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Вход
+        async function login() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('password', password);
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.access_token);
+                    currentUser = data.user;
+                    updateUserInterface();
+                    closeModal('login-modal');
+                    loadMainContent();
+                } else {
+                    const error = await response.json();
+                    alert(error.detail || 'Ошибка входа');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Ошибка соединения с сервером');
+            }
+        }
+
+        // Регистрация
+        async function register() {
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            const passwordConfirm = document.getElementById('register-password-confirm').value;
+            const course = document.getElementById('register-course').value;
+
+            if (password !== passwordConfirm) {
+                alert('Пароли не совпадают');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password, course })
+                });
+
+                if (response.ok) {
+                    alert('Регистрация успешна! Теперь войдите.');
+                    closeModal('register-modal');
+                } else {
+                    const error = await response.json();
+                    alert(error.detail || 'Ошибка регистрации');
+                }
+            } catch (error) {
+                console.error('Register error:', error);
+                alert('Ошибка соединения с сервером');
+            }
+        }
+
+        // Выход
+        function logout() {
+            localStorage.removeItem('token');
+            currentUser = null;
+            updateUserInterface();
+        }
+
+        // Обновление интерфейса после входа/выхода
+        function updateUserInterface() {
+            const authButtons = document.getElementById('auth-buttons');
+            const userInfo = document.getElementById('user-info');
+            const adminPanelToggle = document.getElementById('admin-panel-toggle');
+            const defaultContent = document.getElementById('default-content');
+            const userContent = document.getElementById('user-content');
+
+            if (currentUser) {
+                authButtons.style.display = 'none';
+                userInfo.style.display = 'flex';
+                document.getElementById('user-name').textContent = currentUser.username;
+                document.getElementById('user-avatar').src = currentUser.avatar_url || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="20" fill="%23ccc"/></svg>';
+
+                if (currentUser.role === 'admin') {
+                    adminPanelToggle.style.display = 'block';
+                } else {
+                    adminPanelToggle.style.display = 'none';
+                }
+
+                defaultContent.style.display = 'none';
+                userContent.style.display = 'block';
+            } else {
+                authButtons.style.display = 'flex';
+                userInfo.style.display = 'none';
+                adminPanelToggle.style.display = 'none';
+                defaultContent.style.display = 'block';
+                userContent.style.display = 'none';
+                document.getElementById('users-list').style.display = 'none';
+                document.getElementById('user-profile').style.display = 'none';
+            }
+        }
+
+        // Показать список пользователей
+        async function showUsersList() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+
+            try {
+                const response = await fetch('/api/users', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const users = await response.json();
+                    const usersList = document.getElementById('users-list');
+                    usersList.innerHTML = '<h3>Пользователи</h3>';
+                    
+                    users.forEach(user => {
+                        const userItem = document.createElement('div');
+                        userItem.className = 'user-item';
+                        userItem.innerHTML = `
+                            <img src="${user.avatar_url || 'data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\"><circle cx="20" cy="20" r="20" fill=\"%23ccc\"/></svg>'}" alt="${user.username}">
+                            <span>${user.username} (${user.role})</span>
+                        `;
+                        userItem.onclick = () => showUserProfile(user.id);
+                        usersList.appendChild(userItem);
+                    });
+
+                    document.getElementById('default-content').style.display = 'none';
+                    document.getElementById('user-content').style.display = 'none';
+                    document.getElementById('user-profile').style.display = 'none';
+                    usersList.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+            }
+        }
+
+        // Показать профиль пользователя
+        async function showUserProfile(userId) {
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const user = await response.json();
+                    document.getElementById('profile-avatar').src = user.avatar_url || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="40" fill="%23ccc"/></svg>';
+                    document.getElementById('profile-username').textContent = user.username;
+                    document.getElementById('profile-description').textContent = user.description || 'Описание отсутствует';
+
+                    // Загрузка запросов пользователя
+                    const requestsResponse = await fetch('/api/requests', {
+                        headers: {
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        }
+                    });
+
+                    if (requestsResponse.ok) {
+                        const allRequests = await requestsResponse.json();
+                        const userRequests = allRequests.filter(r => r.user_id === userId);
+                        
+                        const requestsList = document.getElementById('requests-list');
+                        requestsList.innerHTML = '<h4>Запросы</h4>';
+
+                        if (userRequests.length === 0) {
+                            requestsList.innerHTML += '<p>Нет запросов</p>';
+                        } else {
+                            userRequests.forEach(req => {
+                                const reqItem = document.createElement('div');
+                                reqItem.className = 'request-item';
+                                reqItem.innerHTML = `
+                                    <strong>${req.request_type}</strong>
+                                    <span class="status status-${req.status}">${req.status}</span>
+                                    <p>${req.description || ''}</p>
+                                    <small>${new Date(req.created_at).toLocaleString()}</small>
+                                    ${currentUser.role === 'admin' && req.status === 'pending' ? `
+                                        <div class="request-actions">
+                                            <button class="btn-approve" onclick="approveRequest('${req.id}')">✓ Одобрить</button>
+                                            <button class="btn-reject" onclick="rejectRequest('${req.id}')">✗ Отклонить</button>
+                                        </div>
+                                    ` : ''}
+                                `;
+                                requestsList.appendChild(reqItem);
+                            });
+                        }
+                    }
+
+                    document.getElementById('users-list').style.display = 'none';
+                    document.getElementById('user-profile').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        // Создание запроса
+        async function createRequest(requestType) {
+            if (!currentUser) return;
+
+            const description = prompt(`Опишите ваш запрос (${requestType}):`);
+            if (description === null) return;
+
+            try {
+                const response = await fetch('/api/requests', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        request_type: requestType,
+                        description: description
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Запрос создан!');
+                } else {
+                    alert('Ошибка создания запроса');
+                }
+            } catch (error) {
+                console.error('Error creating request:', error);
+                alert('Ошибка соединения с сервером');
+            }
+        }
+
+        // Одобрение запроса
+        async function approveRequest(requestId) {
+            try {
+                const response = await fetch(`/api/requests/${requestId}/approve`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    alert('Запрос одобрен');
+                    // Обновление профиля
+                    showUserProfile(document.getElementById('profile-username').dataset.userId);
+                } else {
+                    alert('Ошибка одобрения запроса');
+                }
+            } catch (error) {
+                console.error('Error approving request:', error);
+            }
+        }
+
+        // Отклонение запроса
+        async function rejectRequest(requestId) {
+            try {
+                const response = await fetch(`/api/requests/${requestId}/reject`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    alert('Запрос отклонен');
+                    showUserProfile(document.getElementById('profile-username').dataset.userId);
+                } else {
+                    alert('Ошибка отклонения запроса');
+                }
+            } catch (error) {
+                console.error('Error rejecting request:', error);
+            }
+        }
+
+        // Показать менеджер контента
+        function showContentManager() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            document.getElementById('add-content-form').style.display = 'block';
+            loadMainContent();
+        }
+
+        // Добавление контента
+        async function addContent() {
+            const imageUrl = document.getElementById('content-image-url').value;
+            const description = document.getElementById('content-description').value;
+
+            try {
+                const response = await fetch('/api/content', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        image_url: imageUrl,
+                        description: description
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Контент добавлен');
+                    document.getElementById('add-content-form').style.display = 'none';
+                    document.getElementById('content-image-url').value = '';
+                    document.getElementById('content-description').value = '';
+                    loadMainContent();
+                } else {
+                    alert('Ошибка добавления контента');
+                }
+            } catch (error) {
+                console.error('Error adding content:', error);
+            }
+        }
+
+        // Удаление контента
+        async function deleteContent(contentId) {
+            if (!confirm('Удалить этот элемент?')) return;
+
+            try {
+                const response = await fetch(`/api/content/${contentId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    loadMainContent();
+                } else {
+                    alert('Ошибка удаления контента');
+                }
+            } catch (error) {
+                console.error('Error deleting content:', error);
+            }
+        }
+
+        // Загрузка контента главной страницы
+        async function loadMainContent() {
+            try {
+                const response = await fetch('/api/content');
+                if (response.ok) {
+                    const content = await response.json();
+                    const mainContent = document.getElementById('main-content');
+                    mainContent.innerHTML = '';
+
+                    content.forEach(item => {
+                        const contentItem = document.createElement('div');
+                        contentItem.className = 'content-item';
+                        contentItem.innerHTML = `
+                            <img src="${item.image_url}" alt="Content">
+                            <p>${item.description || ''}</p>
+                            ${currentUser && currentUser.role === 'admin' ? 
+                                `<button class="content-delete-btn" onclick="deleteContent('${item.id}')">Удалить</button>` : ''}
+                        `;
+                        mainContent.appendChild(contentItem);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading content:', error);
+            }
+        }
+
+        // Обработчики событий для элементов управления
+        document.getElementById('bg-type').addEventListener('change', (e) => {
+            config.bg_type = e.target.value;
+            initElements();
+        });
+
+        document.getElementById('bg-element-count').addEventListener('input', (e) => {
+            config.bg_element_count = parseInt(e.target.value);
+            document.getElementById('bg-element-count-value').textContent = config.bg_element_count;
+            initElements();
+        });
+
+        document.getElementById('bg-color1').addEventListener('input', (e) => {
+            config.bg_color1 = e.target.value;
+        });
+
+        document.getElementById('bg-color2').addEventListener('input', (e) => {
+            config.bg_color2 = e.target.value;
+        });
+
+        document.getElementById('bg-element-color').addEventListener('input', (e) => {
+            config.bg_element_color = e.target.value;
+        });
+
+        document.getElementById('window-color').addEventListener('input', (e) => {
+            config.window_color = e.target.value;
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.backgroundColor = config.window_color;
+            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+        });
+
+        document.getElementById('window-opacity').addEventListener('input', (e) => {
+            config.window_opacity = parseInt(e.target.value) / 100;
+            document.getElementById('window-opacity-value').textContent = config.window_opacity.toFixed(2);
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.opacity = config.window_opacity;
+            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+        });
+
+        document.getElementById('logo-size').addEventListener('input', (e) => {
+            config.logo_size = parseInt(e.target.value);
+            document.getElementById('logo-size-value').textContent = config.logo_size;
+            document.getElementById('logo').style.width = config.logo_size + 'px';
+        });
+
+        // Проверка токена при загрузке
+        function checkAuth() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                // Токен есть, но нужно проверить его валидность
+                // Для простоты просто декодируем JWT (без проверки подписи на клиенте)
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    if (payload.exp * 1000 > Date.now()) {
+                        // Токен действителен, загружаем данные пользователя
+                        // В реальном приложении нужно сделать запрос к API
+                        currentUser = { username: payload.sub, role: 'user' }; // Упрощенно
+                        updateUserInterface();
+                        loadMainContent();
+                    }
+                } catch (e) {
+                    localStorage.removeItem('token');
+                }
+            }
+        }
+
+        // Инициализация при загрузке страницы
+        window.addEventListener('load', () => {
+            loadConfig();
+            checkAuth();
+            animate();
+        });
+
+        // Закрытие модальных окон при клике вне их
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный сайт с инфографикой</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        #logo-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+
+        #logo {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        #center-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 40px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            z-index: 50;
+            min-width: 400px;
+            max-width: 600px;
+        }
+
+        #center-window h1 {
+            margin-bottom: 20px;
+            color: inherit;
+        }
+
+        #center-window p {
+            line-height: 1.6;
+            color: inherit;
+        }
+
+        #controls-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            max-height: 80vh;
+            overflow-y: auto;
+            min-width: 300px;
+        }
+
+        #controls-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #0f3460;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .control-group input[type="color"] {
+            width: 100%;
+            height: 40px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .control-group input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .value-display {
+            text-align: right;
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        button {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #1a4a7a;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #0f3460;
+            margin: 15px 0 10px 0;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+
+    <div id="logo-container">
+        <img id="logo" src="" alt="Logo">
+    </div>
+
+    <div id="center-window">
+        <h1>Добро пожаловать</h1>
+        <p>Это интерактивное окно с настраиваемым фоном. Используйте панель управления справа внизу для изменения визуальных параметров.</p>
+    </div>
+
+    <div id="controls-panel">
+        <h3>🎨 Панель управления</h3>
+        
+        <div class="section-title">Фон (Инфографика)</div>
+        
+        <div class="control-group">
+            <label for="bg-type">Тип элементов:</label>
+            <select id="bg-type">
+                <option value="circles">Круги</option>
+                <option value="lines">Линии</option>
+                <option value="bars">Полосы</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="bg-element-count">Количество элементов:</label>
+            <input type="range" id="bg-element-count" min="10" max="200" value="50">
+            <div class="value-display" id="bg-element-count-value">50</div>
+        </div>
+
+        <div class="control-group">
+            <label for="bg-color1">Цвет градиента 1:</label>
+            <input type="color" id="bg-color1" value="#1a1a2e">
+        </div>
+
+        <div class="control-group">
+            <label for="bg-color2">Цвет градиента 2:</label>
+            <input type="color" id="bg-color2" value="#16213e">
+        </div>
+
+        <div class="control-group">
+            <label for="bg-element-color">Цвет элементов:</label>
+            <input type="color" id="bg-element-color" value="#0f3460">
+        </div>
+
+        <div class="section-title">Центральное окно</div>
+
+        <div class="control-group">
+            <label for="window-color">Цвет окна:</label>
+            <input type="color" id="window-color" value="#ffffff">
+        </div>
+
+        <div class="control-group">
+            <label for="window-opacity">Прозрачность окна:</label>
+            <input type="range" id="window-opacity" min="0" max="100" value="70">
+            <div class="value-display" id="window-opacity-value">0.70</div>
+        </div>
+
+        <div class="section-title">Логотип</div>
+
+        <div class="control-group">
+            <label for="logo-url">URL логотипа (PNG/SVG):</label>
+            <input type="text" id="logo-url" placeholder="https://example.com/logo.png">
+        </div>
+
+        <div class="control-group">
+            <label for="logo-size">Размер логотипа (px):</label>
+            <input type="range" id="logo-size" min="50" max="300" value="100">
+            <div class="value-display" id="logo-size-value">100</div>
+        </div>
+
+        <button onclick="saveConfig()">💾 Сохранить настройки</button>
+    </div>
+
+    <script>
+        // Глобальное состояние
+        let config = {
+            bg_type: 'circles',
+            bg_element_count: 50,
+            bg_color1: '#1a1a2e',
+            bg_color2: '#16213e',
+            bg_element_color: '#0f3460',
+            window_color: '#ffffff',
+            window_opacity: 0.7,
+            logo_url: '',
+            logo_size: 100
+        };
+
+        let elements = [];
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Установка размеров canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Класс элемента фона
+        class Element {
+            constructor(type) {
+                this.type = type;
+                this.reset();
+            }
+
+            reset() {
+                if (config.bg_type === 'circles') {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 50 + 10;
+                    this.speedX = (Math.random() - 0.5) * 2;
+                    this.speedY = (Math.random() - 0.5) * 2;
+                } else if (config.bg_type === 'lines') {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.length = Math.random() * 100 + 50;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.speed = (Math.random() - 0.5) * 2;
+                } else if (config.bg_type === 'bars') {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.width = Math.random() * 30 + 10;
+                    this.height = Math.random() * 100 + 50;
+                    this.speedY = (Math.random() - 0.5) * 3;
+                }
+            }
+
+            update() {
+                if (config.bg_type === 'circles') {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+
+                    if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                    if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                } else if (config.bg_type === 'lines') {
+                    this.x += Math.cos(this.angle) * this.speed;
+                    this.y += Math.sin(this.angle) * this.speed;
+
+                    if (this.x < -100 || this.x > canvas.width + 100 || 
+                        this.y < -100 || this.y > canvas.height + 100) {
+                        this.reset();
+                    }
+                } else if (config.bg_type === 'bars') {
+                    this.y += this.speedY;
+
+                    if (this.y < -150 || this.y > canvas.height + 50) {
+                        this.reset();
+                    }
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = config.bg_element_color;
+                ctx.globalAlpha = 0.5;
+
+                if (config.bg_type === 'circles') {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (config.bg_type === 'lines') {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+                    ctx.fillRect(-this.length / 2, -2, this.length, 4);
+                    ctx.restore();
+                } else if (config.bg_type === 'bars') {
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                }
+
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Инициализация элементов
+        function initElements() {
+            elements = [];
+            for (let i = 0; i < config.bg_element_count; i++) {
+                elements.push(new Element(config.bg_type));
+            }
+        }
+
+        // Анимационный цикл
+        function animate() {
+            // Градиентный фон
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, config.bg_color1);
+            gradient.addColorStop(1, config.bg_color2);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Обновление и отрисовка элементов
+            elements.forEach(el => {
+                el.update();
+                el.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Применение настроек к UI
+        function applyConfigToUI() {
+            document.getElementById('bg-type').value = config.bg_type;
+            document.getElementById('bg-element-count').value = config.bg_element_count;
+            document.getElementById('bg-element-count-value').textContent = config.bg_element_count;
+            document.getElementById('bg-color1').value = config.bg_color1;
+            document.getElementById('bg-color2').value = config.bg_color2;
+            document.getElementById('bg-element-color').value = config.bg_element_color;
+            document.getElementById('window-color').value = config.window_color;
+            document.getElementById('window-opacity').value = Math.round(config.window_opacity * 100);
+            document.getElementById('window-opacity-value').textContent = config.window_opacity.toFixed(2);
+            document.getElementById('logo-url').value = config.logo_url;
+            document.getElementById('logo-size').value = config.logo_size;
+            document.getElementById('logo-size-value').textContent = config.logo_size;
+        }
+
+        // Применение настроек к визуальному представлению
+        function applyVisualChanges() {
+            // Обновление центрального окна
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.backgroundColor = config.window_color;
+            centerWindow.style.opacity = config.window_opacity;
+            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+
+            // Обновление логотипа
+            const logo = document.getElementById('logo');
+            if (config.logo_url) {
+                logo.src = config.logo_url;
+                logo.style.width = config.logo_size + 'px';
+                logo.style.display = 'block';
+            } else {
+                logo.style.display = 'none';
+            }
+
+            // Пересоздание элементов фона при изменении типа или количества
+            initElements();
+        }
+
+        // Загрузка конфигурации с бэкенда
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                if (response.ok) {
+                    config = await response.json();
+                    applyConfigToUI();
+                    applyVisualChanges();
+                }
+            } catch (error) {
+                console.error('Error loading config:', error);
+            }
+        }
+
+        // Сохранение конфигурации на бэкенд
+        async function saveConfig() {
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    alert('Настройки успешно сохранены!');
+                } else {
+                    alert('Ошибка сохранения настроек');
+                }
+            } catch (error) {
+                console.error('Error saving config:', error);
+                alert('Ошибка соединения с сервером');
+            }
+        }
+
+        // Обработчики событий для элементов управления
+        document.getElementById('bg-type').addEventListener('change', (e) => {
+            config.bg_type = e.target.value;
+            initElements();
+        });
+
+        document.getElementById('bg-element-count').addEventListener('input', (e) => {
+            config.bg_element_count = parseInt(e.target.value);
+            document.getElementById('bg-element-count-value').textContent = config.bg_element_count;
+            initElements();
+        });
+
+        document.getElementById('bg-color1').addEventListener('input', (e) => {
+            config.bg_color1 = e.target.value;
+        });
+
+        document.getElementById('bg-color2').addEventListener('input', (e) => {
+            config.bg_color2 = e.target.value;
+        });
+
+        document.getElementById('bg-element-color').addEventListener('input', (e) => {
+            config.bg_element_color = e.target.value;
+        });
+
+        document.getElementById('window-color').addEventListener('input', (e) => {
+            config.window_color = e.target.value;
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.backgroundColor = config.window_color;
+            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+        });
+
+        document.getElementById('window-opacity').addEventListener('input', (e) => {
+            config.window_opacity = parseInt(e.target.value) / 100;
+            document.getElementById('window-opacity-value').textContent = config.window_opacity.toFixed(2);
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.opacity = config.window_opacity;
+            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+        });
+
+        document.getElementById('logo-url').addEventListener('input', (e) => {
+            config.logo_url = e.target.value;
+            const logo = document.getElementById('logo');
+            if (config.logo_url) {
+                logo.src = config.logo_url;
+                logo.style.display = 'block';
+            } else {
+                logo.style.display = 'none';
+            }
+        });
+
+        document.getElementById('logo-size').addEventListener('input', (e) => {
+            config.logo_size = parseInt(e.target.value);
+            document.getElementById('logo-size-value').textContent = config.logo_size;
+            document.getElementById('logo').style.width = config.logo_size + 'px';
+        });
+
+        // Инициализация при загрузке страницы
+        window.addEventListener('load', () => {
+            loadConfig();
+            animate();
+        });
+    </script>
+</body>
+</html>
