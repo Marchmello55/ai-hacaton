@@ -49,7 +49,7 @@
         }
 
         #center-window {
-            width: 74vw;
+            width: 82vw;
             min-height: 60vh;
             padding: 40px;
             border-radius: 15px;
@@ -64,12 +64,23 @@
             top: 20px;
             left: 20px;
             z-index: 100;
+            transition: all 0.3s ease;
         }
 
         #logo {
             max-width: 100%;
             height: auto;
             display: block;
+        }
+
+        /* Адаптивное позиционирование элементов в зависимости от размера логотипа */
+        #auth-buttons, #user-info {
+            transition: left 0.3s ease;
+        }
+
+        .logo-large ~ #auth-buttons,
+        .logo-large ~ #user-info {
+            left: auto;
         }
 
         #auth-buttons {
@@ -155,6 +166,19 @@
             overflow-y: auto;
             min-width: 350px;
             display: none;
+        }
+
+        /* Цвет центрального окна распространяется на все окна */
+        #admin-panel, .modal-content, #add-content-form {
+            background-color: var(--window-color, rgba(255, 255, 255, 0.98));
+        }
+
+        .modal-content {
+            background: var(--window-color, white);
+        }
+
+        #add-content-form {
+            background: var(--window-color, rgba(255, 255, 255, 0.95));
         }
 
         #admin-panel h3 {
@@ -356,9 +380,31 @@
         #user-profile {
             display: none;
             padding: 20px;
-            background: #f9f9f9;
+            background: var(--window-color, #f9f9f9);
             border-radius: 10px;
             margin-top: 20px;
+            position: relative;
+        }
+
+        .profile-collapsed {
+            display: none !important;
+        }
+
+        .collapse-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .collapse-btn:hover {
+            background: #8e44ad;
         }
 
         #user-profile-header {
@@ -425,7 +471,7 @@
 
         /* Контент главной страницы */
         #main-content {
-            width: 74vw;
+            width: 82vw;
             margin-top: 30px;
         }
 
@@ -511,6 +557,7 @@
 
             <!-- Профиль пользователя -->
             <div id="user-profile">
+                <button class="collapse-btn" onclick="toggleUserProfile()">⌄ Свернуть</button>
                 <div id="user-profile-header">
                     <img id="profile-avatar" src="" alt="Profile">
                     <div id="profile-info">
@@ -519,6 +566,11 @@
                     </div>
                 </div>
                 <div id="requests-list"></div>
+                <!-- Возможность загрузки новой аватарки для текущего пользователя -->
+                <div id="avatar-upload-section" style="margin-top: 20px; display: none;">
+                    <h4>Сменить аватарку</h4>
+                    <input type="file" id="avatar-upload" accept="image/*" onchange="uploadAvatar()">
+                </div>
             </div>
         </div>
 
@@ -591,6 +643,12 @@
             <label for="window-opacity">Прозрачность окна:</label>
             <input type="range" id="window-opacity" min="0" max="100" value="70">
             <div class="value-display" id="window-opacity-value">0.70</div>
+        </div>
+
+        <div class="control-group">
+            <label for="window-width">Ширина окна (vw):</label>
+            <input type="range" id="window-width" min="50" max="95" value="82">
+            <div class="value-display" id="window-width-value">82</div>
         </div>
 
         <div class="section-title">Логотип</div>
@@ -681,7 +739,7 @@
             bg_image_url: '',
             window_color: '#ffffff',
             window_opacity: 0.7,
-            window_width: 74.0,
+            window_width: 82.0,
             logo_url: '',
             logo_size: 100,
             admin_mode: false
@@ -818,6 +876,8 @@
             document.getElementById('window-color').value = config.window_color;
             document.getElementById('window-opacity').value = Math.round(config.window_opacity * 100);
             document.getElementById('window-opacity-value').textContent = config.window_opacity.toFixed(2);
+            document.getElementById('window-width').value = Math.round(config.window_width);
+            document.getElementById('window-width-value').textContent = Math.round(config.window_width);
             document.getElementById('logo-size').value = config.logo_size;
             document.getElementById('logo-size-value').textContent = config.logo_size;
             
@@ -838,6 +898,9 @@
 
         // Применение настроек к визуальному представлению
         function applyVisualChanges() {
+            // Обновление CSS переменной для цвета окна
+            document.documentElement.style.setProperty('--window-color', config.window_color);
+            
             // Обновление центрального окна
             const centerWindow = document.getElementById('center-window');
             centerWindow.style.backgroundColor = config.window_color;
@@ -845,14 +908,29 @@
             centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
             centerWindow.style.width = `${config.window_width}vw`;
 
-            // Обновление логотипа
+            // Обновление логотипа и адаптивное позиционирование
             const logo = document.getElementById('logo');
+            const logoContainer = document.getElementById('logo-container');
             if (config.logo_url) {
                 logo.src = config.logo_url;
                 logo.style.width = config.logo_size + 'px';
                 logo.style.display = 'block';
+                
+                // Адаптация расположения элементов в зависимости от размера логотипа
+                if (config.logo_size > 150) {
+                    logoContainer.classList.add('logo-large');
+                    document.getElementById('auth-buttons').style.left = (config.logo_size + 40) + 'px';
+                    document.getElementById('user-info').style.left = (config.logo_size + 40) + 'px';
+                } else {
+                    logoContainer.classList.remove('logo-large');
+                    document.getElementById('auth-buttons').style.left = '';
+                    document.getElementById('user-info').style.left = '';
+                }
             } else {
                 logo.style.display = 'none';
+                logoContainer.classList.remove('logo-large');
+                document.getElementById('auth-buttons').style.left = '';
+                document.getElementById('user-info').style.left = '';
             }
 
             // Обновление фона
@@ -959,6 +1037,39 @@
                 config.bg_type = 'infographic'; // Сброс типа фона
                 applyVisualChanges();
                 applyConfigToUI();
+            }
+        }
+
+        // Загрузка аватарки пользователя
+        async function uploadAvatar() {
+            const fileInput = document.getElementById('avatar-upload');
+            const file = fileInput.files[0];
+            if (!file || !currentUser) return;
+
+            const url = await uploadFile(file, '/api/upload');
+            if (url) {
+                try {
+                    const response = await fetch(`/api/users/${currentUser.id}/avatar`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        },
+                        body: JSON.stringify({ avatar_url: url })
+                    });
+
+                    if (response.ok) {
+                        currentUser.avatar_url = url;
+                        document.getElementById('profile-avatar').src = url;
+                        document.getElementById('user-avatar').src = url;
+                        alert('Аватарка успешно обновлена!');
+                    } else {
+                        alert('Ошибка обновления аватарки');
+                    }
+                } catch (error) {
+                    console.error('Error updating avatar:', error);
+                    alert('Ошибка соединения с сервером');
+                }
             }
         }
 
@@ -1147,7 +1258,16 @@
                     const user = await response.json();
                     document.getElementById('profile-avatar').src = user.avatar_url || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="40" fill="%23ccc"/></svg>';
                     document.getElementById('profile-username').textContent = user.username;
+                    document.getElementById('profile-username').dataset.userId = user.id;
                     document.getElementById('profile-description').textContent = user.description || 'Описание отсутствует';
+
+                    // Показываем секцию загрузки аватарки только если это профиль текущего пользователя
+                    const avatarUploadSection = document.getElementById('avatar-upload-section');
+                    if (currentUser && currentUser.id === userId) {
+                        avatarUploadSection.style.display = 'block';
+                    } else {
+                        avatarUploadSection.style.display = 'none';
+                    }
 
                     // Загрузка запросов пользователя
                     const requestsResponse = await fetch('/api/requests', {
@@ -1397,8 +1517,31 @@
         document.getElementById('logo-size').addEventListener('input', (e) => {
             config.logo_size = parseInt(e.target.value);
             document.getElementById('logo-size-value').textContent = config.logo_size;
-            document.getElementById('logo').style.width = config.logo_size + 'px';
+            applyVisualChanges();
         });
+
+        document.getElementById('window-width').addEventListener('input', (e) => {
+            config.window_width = parseInt(e.target.value);
+            document.getElementById('window-width-value').textContent = config.window_width;
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.width = `${config.window_width}vw`;
+            const mainContent = document.getElementById('main-content');
+            mainContent.style.width = `${config.window_width}vw`;
+        });
+
+        // Свернуть/развернуть профиль пользователя
+        function toggleUserProfile() {
+            const profile = document.getElementById('user-profile');
+            const collapseBtn = profile.querySelector('.collapse-btn');
+            
+            if (profile.classList.contains('profile-collapsed')) {
+                profile.classList.remove('profile-collapsed');
+                collapseBtn.textContent = '⌄ Свернуть';
+            } else {
+                profile.classList.add('profile-collapsed');
+                collapseBtn.textContent = '⌃ Развернуть';
+            }
+        }
 
         // Проверка токена при загрузке
         function checkAuth() {
