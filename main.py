@@ -45,7 +45,7 @@ class VisualConfig(BaseModel):
     # Настройки центрального окна
     window_color: str = "#ffffff"
     window_opacity: float = 0.7
-    window_width: float = 74.0  # Процент от ширины экрана
+    window_width: float = 98.0  # Процент от ширины экрана (увеличено на 8%)
     
     # Настройки логотипа
     logo_url: str = ""
