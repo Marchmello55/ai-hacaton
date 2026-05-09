@@ -339,6 +339,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            position: relative;
         }
 
         .user-item:hover {
@@ -350,6 +351,21 @@
             height: 40px;
             border-radius: 50%;
             object-fit: cover;
+        }
+
+        .notification-dot {
+            width: 12px;
+            height: 12px;
+            background-color: red;
+            border-radius: 50%;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: none;
+        }
+
+        .user-item.has-pending-request .notification-dot {
+            display: block;
         }
 
         /* Профиль пользователя */
@@ -593,6 +609,11 @@
             <div class="value-display" id="window-opacity-value">0.70</div>
         </div>
 
+        <div class="control-group">
+            <label for="text-color">Цвет текста:</label>
+            <input type="color" id="text-color" value="#000000">
+        </div>
+
         <div class="section-title">Логотип</div>
 
         <div class="control-group">
@@ -682,6 +703,7 @@
             window_color: '#ffffff',
             window_opacity: 0.7,
             window_width: 74.0,
+            text_color: '#000000',
             logo_url: '',
             logo_size: 100,
             admin_mode: false
@@ -818,6 +840,7 @@
             document.getElementById('window-color').value = config.window_color;
             document.getElementById('window-opacity').value = Math.round(config.window_opacity * 100);
             document.getElementById('window-opacity-value').textContent = config.window_opacity.toFixed(2);
+            document.getElementById('text-color').value = config.text_color;
             document.getElementById('logo-size').value = config.logo_size;
             document.getElementById('logo-size-value').textContent = config.logo_size;
             
@@ -842,7 +865,7 @@
             const centerWindow = document.getElementById('center-window');
             centerWindow.style.backgroundColor = config.window_color;
             centerWindow.style.opacity = config.window_opacity;
-            centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+            centerWindow.style.color = config.text_color;
             centerWindow.style.width = `${config.window_width}vw`;
 
             // Обновление логотипа
@@ -1115,7 +1138,7 @@
                     
                     users.forEach(user => {
                         const userItem = document.createElement('div');
-                        userItem.className = 'user-item';
+                        userItem.className = 'user-item' + (pendingRequests[user.id] ? ' has-pending-request' : '');
                         userItem.innerHTML = `
                             <img src="${user.avatar_url || 'data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\"><circle cx="20" cy="20" r="20" fill=\"%23ccc\"/></svg>'}" alt="${user.username}">
                             <span>${user.username} (${user.role})</span>
@@ -1392,6 +1415,12 @@
             const centerWindow = document.getElementById('center-window');
             centerWindow.style.opacity = config.window_opacity;
             centerWindow.style.color = config.window_opacity > 0.5 ? '#000000' : '#ffffff';
+        });
+
+        document.getElementById('text-color').addEventListener('input', (e) => {
+            config.text_color = e.target.value;
+            const centerWindow = document.getElementById('center-window');
+            centerWindow.style.color = config.text_color;
         });
 
         document.getElementById('logo-size').addEventListener('input', (e) => {
